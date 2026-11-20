@@ -35,17 +35,7 @@
     {# Open review shows stats + roster here; an approved review's banner (below) replaces it. #}
     {% if not isApproved %}
     <div class="delta-review-header-top">
-        <div class="delta-stats" data-stats>
-            <span>
-                {%- if stats.fieldsChanged == 1 -%}
-                    {{ deltaKeys.oneFieldChanged|t('craft-delta') }}
-                {%- else -%}
-                    {{ deltaKeys.countFieldsChanged|t('craft-delta', { count: stats.fieldsChanged }) }}
-                {%- endif -%}
-            </span>
-            {% if stats.additions > 0 %}<span class="delta-stat-added">+{{ stats.additions }}</span>{% endif %}
-            {% if stats.deletions > 0 %}<span class="delta-stat-removed">&minus;{{ stats.deletions }}</span>{% endif %}
-        </div>
+        {% include 'craft-delta/_review-stats' with { stats: stats } only %}
 
         {% if workflow is defined and workflow %}
             <div class="delta-review-roster">

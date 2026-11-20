@@ -192,4 +192,11 @@ return [
     'workflow.comments' => 'Kommentare',
     'workflow.noComments' => 'Noch keine Kommentare',
     'workflow.outdated' => '{count} veraltet',
+    'review.approveNeedsAllDecided' => 'Entscheide alle Änderungen, bevor du freigibst.',
+    'review.fieldEdit' => 'Bearbeiten',
+    'review.fieldEditSave' => 'Speichern',
+    'review.fieldEditCancel' => 'Abbrechen',
+    'review.fieldEditConflict' => 'Der Entwurf wurde seit dem Laden dieser Seite geändert. Das Feld wurde neu geladen. Bitte prüfen und erneut versuchen.',
+    'review.fieldEditFailed' => 'Das Feld konnte nicht gespeichert werden.',
+    'review.fieldEditUnsupported' => 'Dieses Feld kann hier nicht bearbeitet werden.',
 ];

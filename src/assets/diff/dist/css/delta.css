@@ -1667,3 +1667,19 @@ a.delta-workflow-status {
 .delta-review-link-open {
     margin-left: auto;
 }
+
+.delta-field-headerbar .delta-field-edit {
+    flex-shrink: 0;
+    margin-right: var(--delta-radius-xl);
+}
+
+.delta-field-editor {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--delta-atom-btn-border);
+}
+
+.delta-field-editor-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}

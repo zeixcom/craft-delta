@@ -193,4 +193,10 @@ return [
     'workflow.comments' => 'Comments',
     'workflow.noComments' => 'No comments yet',
     'workflow.outdated' => '{count} outdated',
+    'review.fieldEdit' => 'Edit',
+    'review.fieldEditSave' => 'Save',
+    'review.fieldEditCancel' => 'Cancel',
+    'review.fieldEditConflict' => 'The draft changed since this page loaded. The field was reloaded. Review it and try again.',
+    'review.fieldEditFailed' => 'The field could not be saved.',
+    'review.fieldEditUnsupported' => 'This field cannot be edited here.',
 ];

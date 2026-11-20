@@ -28,7 +28,7 @@
 
     {% if grouped[''] is defined %}
         {% for diff in grouped[''] %}
-            {% include 'craft-delta/_field-diff' with { diff: diff, reviewMode: reviewMode ?? false } %}
+            {% include 'craft-delta/_field-diff' with { diff: diff, reviewMode: reviewMode ?? false, canEditFields: canEditFields ?? false } %}
         {% endfor %}
     {% endif %}
 
@@ -39,7 +39,7 @@
                 {{ tab.name }}
             </div>
             {% for diff in tab.diffs %}
-                {% include 'craft-delta/_field-diff' with { diff: diff, reviewMode: reviewMode ?? false } %}
+                {% include 'craft-delta/_field-diff' with { diff: diff, reviewMode: reviewMode ?? false, canEditFields: canEditFields ?? false } %}
             {% endfor %}
         </div>
     {% endfor %}

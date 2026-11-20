@@ -193,6 +193,12 @@ final class TranslationKeys
     public const WORKFLOW_OPEN_REVIEW = 'workflow.openReview';
     public const WORKFLOW_OPEN_ENTRY = 'workflow.openEntry';
     public const WORKFLOW_EDIT_DRAFT = 'workflow.editDraft';
+    public const FIELD_EDIT = 'review.fieldEdit';
+    public const FIELD_EDIT_SAVE = 'review.fieldEditSave';
+    public const FIELD_EDIT_CANCEL = 'review.fieldEditCancel';
+    public const FIELD_EDIT_CONFLICT = 'review.fieldEditConflict';
+    public const FIELD_EDIT_FAILED = 'review.fieldEditFailed';
+    public const FIELD_EDIT_UNSUPPORTED = 'review.fieldEditUnsupported';
     public const WORKFLOW_POST_COMMENT = 'workflow.postComment';
     public const WORKFLOW_COMMENT_PLACEHOLDER = 'workflow.commentPlaceholder';
     public const WORKFLOW_REPLY = 'workflow.reply';
@@ -212,6 +218,11 @@ final class TranslationKeys
     {
         return [
             self::APPLY_COUNT_ACCEPTED,
+            self::FIELD_EDIT,
+            self::FIELD_EDIT_SAVE,
+            self::FIELD_EDIT_CANCEL,
+            self::FIELD_EDIT_CONFLICT,
+            self::FIELD_EDIT_FAILED,
             self::DECIDED_OF_TOTAL,
             self::APPROVE_NEEDS_ALL_DECIDED,
             self::REVIEW_SITES_FIRST,
@@ -275,6 +286,11 @@ final class TranslationKeys
     {
         return [
             'applyCountAccepted' => self::APPLY_COUNT_ACCEPTED,
+            'fieldEdit' => self::FIELD_EDIT,
+            'fieldEditSave' => self::FIELD_EDIT_SAVE,
+            'fieldEditCancel' => self::FIELD_EDIT_CANCEL,
+            'fieldEditConflict' => self::FIELD_EDIT_CONFLICT,
+            'fieldEditFailed' => self::FIELD_EDIT_FAILED,
             'decidedOfTotal' => self::DECIDED_OF_TOTAL,
             'approveNeedsAllDecided' => self::APPROVE_NEEDS_ALL_DECIDED,
             'reviewSitesFirst' => self::REVIEW_SITES_FIRST,

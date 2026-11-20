@@ -190,4 +190,13 @@ return [
     'workflow.comments' => 'Comentarios',
     'workflow.noComments' => 'Aún no hay comentarios',
     'workflow.outdated' => '{count} obsoletos',
+    'review.otherSitesChanges' => 'Este borrador también tiene cambios en {sites}. No forman parte de esta revisión: revíselos por separado antes de eliminar el borrador.',
+    'review.reviewSitesFirst' => 'Decida todos los cambios en estos sitios antes de aplicar: {sites}',
+    'review.approveNeedsAllDecided' => 'Decida todos los cambios antes de aprobar.',
+    'review.fieldEdit' => 'Editar',
+    'review.fieldEditSave' => 'Guardar',
+    'review.fieldEditCancel' => 'Cancelar',
+    'review.fieldEditConflict' => 'El borrador cambió desde que se cargó esta página. Se recargó el campo. Revíselo e inténtelo de nuevo.',
+    'review.fieldEditFailed' => 'No se pudo guardar el campo.',
+    'review.fieldEditUnsupported' => 'Este campo no se puede editar aquí.',
 ];

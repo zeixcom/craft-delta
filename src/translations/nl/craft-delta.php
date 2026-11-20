@@ -190,4 +190,13 @@ return [
     'workflow.comments' => 'Reacties',
     'workflow.noComments' => 'Nog geen reacties',
     'workflow.outdated' => '{count} verouderd',
+    'review.otherSitesChanges' => 'Dit concept bevat ook wijzigingen in {sites}. Die maken geen deel uit van deze beoordeling: controleer ze apart voordat u het concept verwijdert.',
+    'review.reviewSitesFirst' => 'Beslis over alle wijzigingen in deze sites voordat u toepast: {sites}',
+    'review.approveNeedsAllDecided' => 'Beslis over alle wijzigingen voordat u goedkeurt.',
+    'review.fieldEdit' => 'Bewerken',
+    'review.fieldEditSave' => 'Opslaan',
+    'review.fieldEditCancel' => 'Annuleren',
+    'review.fieldEditConflict' => 'Het concept is gewijzigd sinds deze pagina werd geladen. Het veld is opnieuw geladen. Controleer het en probeer het opnieuw.',
+    'review.fieldEditFailed' => 'Het veld kon niet worden opgeslagen.',
+    'review.fieldEditUnsupported' => 'Dit veld kan hier niet worden bewerkt.',
 ];

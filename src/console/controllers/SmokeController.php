@@ -77,6 +77,15 @@ class SmokeController extends Controller
     }
 
     /**
+     * End-to-end check of inline field editing on the review page: drives the
+     * edit-field endpoints over HTTP as the fixture users. Cleans up its draft.
+     */
+    public function actionReviewEditField(): int
+    {
+        return $this->runScript('review-edit-field-smoke.php');
+    }
+
+    /**
      * Leaves a draft behind that changes a Matrix block's Title *and* one of
      * its sub-fields, for eyeballing the #15 fix in the CP. Merges nothing.
      */

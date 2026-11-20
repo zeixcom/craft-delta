@@ -190,4 +190,13 @@ return [
     'workflow.comments' => 'Commenti',
     'workflow.noComments' => 'Nessun commento',
     'workflow.outdated' => '{count} obsoleti',
+    'review.otherSitesChanges' => 'Questa bozza contiene anche modifiche in {sites}. Non fanno parte di questa revisione: controllale separatamente prima di eliminare la bozza.',
+    'review.reviewSitesFirst' => 'Decidi tutte le modifiche in questi siti prima di applicare: {sites}',
+    'review.approveNeedsAllDecided' => 'Decidi tutte le modifiche prima di approvare.',
+    'review.fieldEdit' => 'Modifica',
+    'review.fieldEditSave' => 'Salva',
+    'review.fieldEditCancel' => 'Annulla',
+    'review.fieldEditConflict' => 'La bozza è cambiata dopo il caricamento della pagina. Il campo è stato ricaricato. Controllalo e riprova.',
+    'review.fieldEditFailed' => 'Impossibile salvare il campo.',
+    'review.fieldEditUnsupported' => 'Questo campo non può essere modificato qui.',
 ];

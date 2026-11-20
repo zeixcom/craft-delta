@@ -79,7 +79,7 @@
                             {% endif %}
                         </div>
                     {% endif %}
-                    {% include 'craft-delta/_diff-fields' with { result: result, reviewMode: reviewMode } %}
+                    {% include 'craft-delta/_diff-fields' with { result: result, reviewMode: reviewMode, canEditFields: canEditFields ?? false } %}
                 </div>
                 {% if hasPreview %}
                     {# Live draft preview (tokenized front-end render) beside the diff,
