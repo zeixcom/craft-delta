@@ -1290,6 +1290,9 @@
         const editor = document.createElement('form');
         editor.className = 'delta-field-editor';
         editor.dataset.namespace = data.namespace;
+        // The conflict guard compares against the draft as it was when this editor
+        // opened, so a retry after a conflict gets a current timestamp.
+        editor.dataset.sourceUpdatedAt = data.sourceUpdatedAt || ctx.toolbar.dataset.sourceUpdatedAt || '';
         editor.innerHTML = '<div class="delta-field-editor-input">' + data.html + '</div>'
           + '<div class="delta-field-editor-actions">'
           + '<button type="button" class="btn submit small" data-editor-save></button>'
@@ -1329,7 +1332,8 @@
       data.append('reviewId', ctx.reviewId);
       data.append('siteId', ctx.siteId);
       data.append('fieldHandle', handle);
-      data.append('sourceUpdatedAt', ctx.toolbar.dataset.sourceUpdatedAt || '');
+      const sentStamp = editor.dataset.sourceUpdatedAt || '';
+      data.append('sourceUpdatedAt', sentStamp);
       // Unchanged: saving would only store the defaults an empty input fills in, so
       // ask for a refresh of the diff instead (nested elements save on their own).
       if (editor._baseline !== undefined && editor._baseline === this.serialize(editor)) {
@@ -1339,7 +1343,14 @@
       Craft.sendActionRequest('POST', 'craft-delta/workflow/edit-field', { data: data })
         .then(function (response) {
           const d = response.data || {};
-          ctx.toolbar.dataset.sourceUpdatedAt = d.sourceUpdatedAt || '';
+          // Move only the timestamps that were in step with the draft before this
+          // save. A page that missed an outside change keeps its old timestamp, so
+          // Apply still refuses it.
+          const newStamp = d.sourceUpdatedAt || '';
+          if (ctx.toolbar.dataset.sourceUpdatedAt === sentStamp) ctx.toolbar.dataset.sourceUpdatedAt = newStamp;
+          document.querySelectorAll('.delta-field-editor').forEach(function (other) {
+            if (other.dataset.sourceUpdatedAt === sentStamp) other.dataset.sourceUpdatedAt = newStamp;
+          });
           self.updateSiteAtoms(ctx.toolbar, d.atoms || []);
           self.replaceField(fieldEl, d.fieldHtml, true);
           const stats = document.querySelector('[data-stats]');

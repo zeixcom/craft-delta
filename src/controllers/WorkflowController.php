@@ -466,6 +466,7 @@ class WorkflowController extends Controller
             'headHtml' => $view->getHeadHtml(),
             'bodyHtml' => $view->getBodyHtml(),
             'namespace' => self::EDIT_NAMESPACE,
+            'sourceUpdatedAt' => $draft->dateUpdated?->format(\DateTimeInterface::ATOM),
         ]);
     }
 

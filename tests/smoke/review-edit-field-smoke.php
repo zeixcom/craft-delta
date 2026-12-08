@@ -143,6 +143,8 @@ foreach (['title', 'deltaTestPlainText', 'deltaTestRichText', 'deltaTestEmail', 
 }
 check(get($session, 'edit-field-form', $base + ['fieldHandle' => 'slug']) === 200, 'edit-field-form serves slug');
 check(get($session, 'edit-field-form', $base + ['fieldHandle' => 'nope']) === 403, 'edit-field-form refuses an unknown handle');
+$form = json_decode((string)$session['client']->get('admin/actions/craft-delta/workflow/edit-field-form', ['query' => $base + ['fieldHandle' => 'title']])->getBody(), true) ?? [];
+check(($form['sourceUpdatedAt'] ?? '') === $stamp(), 'edit-field-form carries the draft timestamp for the conflict guard');
 
 echo "\nSaving\n";
 [$status, $data] = post($session, 'edit-field', $base + ['fieldHandle' => 'title', 'sourceUpdatedAt' => $stamp(), NS => ['title' => 'Fixed title']]);
