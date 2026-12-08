@@ -190,4 +190,13 @@ return [
     'workflow.comments' => 'Commentaires',
     'workflow.noComments' => 'Aucun commentaire',
     'workflow.outdated' => '{count} obsolète(s)',
+    'review.otherSitesChanges' => 'Ce brouillon contient aussi des modifications dans {sites}. Elles ne font pas partie de cette révision : examinez-les séparément avant de supprimer le brouillon.',
+    'review.reviewSitesFirst' => 'Décidez de toutes les modifications de ces sites avant d\'appliquer : {sites}',
+    'review.approveNeedsAllDecided' => 'Décidez de toutes les modifications avant d\'approuver.',
+    'review.fieldEdit' => 'Modifier',
+    'review.fieldEditSave' => 'Enregistrer',
+    'review.fieldEditCancel' => 'Annuler',
+    'review.fieldEditConflict' => 'Le brouillon a changé depuis le chargement de cette page. Le champ a été rechargé. Vérifiez-le et réessayez.',
+    'review.fieldEditFailed' => 'Le champ n\'a pas pu être enregistré.',
+    'review.fieldEditUnsupported' => 'Ce champ ne peut pas être modifié ici.',
 ];

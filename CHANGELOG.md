@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Edit field values directly in Review Mode** (#18). An open review now shows an **Edit** button in the header of every field, including the title and the slug. The button opens the draft value of that field in place, with the same input as the entry editor: CKEditor, Plain Text, Matrix, Table, relation fields and all other field types. Save stores the value on the draft through Craft, so validation, revisions and events run as usual. The diff of the field, the totals in the header and the preview then render again. The decision (accept or reject) for that field is cleared. The decisions for the other fields stay. Fields that save their nested entries on their own (Addresses, Matrix cards) refresh the diff when you save the editor. The button shows only when the user can save the draft and the review is open and not yet approved. Only the site that the review page shows is saved. If the draft changed since the editor opened, the save is refused, the field is loaded again and nothing is overwritten. The user can then open the editor again and save. A blank title or a blank required field is refused, because the publish would fail later. If you save without a change, nothing is stored.
+
+### Fixed
+
+- **Missing translations.** Three review messages (`review.otherSitesChanges`, `review.reviewSitesFirst`, `review.approveNeedsAllDecided`) had no translation in 7 languages. A unit test now fails when a key is missing in any language.
+
+### Changed
+
+- **An edit resets earlier approvals.** When a user saves a draft that is under review, the approvals of the other reviewers go back to pending, and the review state is calculated again. An approved review goes back to open, and a scheduled publish is cancelled. The approval of the user who saved stays. A save without a user (console, queue) resets all approvals. A save of a nested entry (Matrix) counts as an edit of its draft. A save that only merges in changes from the live entry does not reset anything. Before this, a draft could be changed after approval and published without a new review.
+
 ## 2.4.0 - 2026-11-03
 
 ### Added

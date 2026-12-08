@@ -1,0 +1,12 @@
+{# Changed-field count and +/- word totals for the review header. Params: stats (DiffResult::getStats()). #}
+<div class="delta-stats" data-stats>
+    <span>
+        {%- if stats.fieldsChanged == 1 -%}
+            {{ deltaKeys.oneFieldChanged|t('craft-delta') }}
+        {%- else -%}
+            {{ deltaKeys.countFieldsChanged|t('craft-delta', { count: stats.fieldsChanged }) }}
+        {%- endif -%}
+    </span>
+    {% if stats.additions > 0 %}<span class="delta-stat-added">+{{ stats.additions }}</span>{% endif %}
+    {% if stats.deletions > 0 %}<span class="delta-stat-removed">&minus;{{ stats.deletions }}</span>{% endif %}
+</div>

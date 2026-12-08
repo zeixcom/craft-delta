@@ -190,4 +190,13 @@ return [
     'workflow.comments' => 'Komentarze',
     'workflow.noComments' => 'Brak komentarzy',
     'workflow.outdated' => 'Nieaktualne: {count}',
+    'review.otherSitesChanges' => 'Ta wersja robocza zawiera też zmiany w: {sites}. Nie wchodzą one w zakres tego przeglądu — sprawdź je osobno przed usunięciem wersji roboczej.',
+    'review.reviewSitesFirst' => 'Zdecyduj o wszystkich zmianach w tych witrynach przed zastosowaniem: {sites}',
+    'review.approveNeedsAllDecided' => 'Zdecyduj o wszystkich zmianach przed zatwierdzeniem.',
+    'review.fieldEdit' => 'Edytuj',
+    'review.fieldEditSave' => 'Zapisz',
+    'review.fieldEditCancel' => 'Anuluj',
+    'review.fieldEditConflict' => 'Wersja robocza zmieniła się od załadowania strony. Pole zostało odświeżone. Sprawdź je i spróbuj ponownie.',
+    'review.fieldEditFailed' => 'Nie udało się zapisać pola.',
+    'review.fieldEditUnsupported' => 'To pole nie może być tutaj edytowane.',
 ];

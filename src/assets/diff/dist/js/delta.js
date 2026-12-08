@@ -1270,6 +1270,159 @@
     },
   };
 
+  /**
+   * Inline field editing on the review page: opens the draft value of one
+   * field (any custom field, the title or the slug) in place, saves it through the
+   * server, and swaps in the re-rendered field diff.
+   */
+  Craft.Delta.fieldEditor = {
+    open: function (fieldEl) {
+      if (fieldEl.querySelector('.delta-field-editor')) return;
+      const self = this;
+      const ctx = this.context();
+      if (!ctx) return;
+      const handle = fieldEl.dataset.fieldHandle;
+
+      Craft.sendActionRequest('GET', 'craft-delta/workflow/edit-field-form', {
+        params: { reviewId: ctx.reviewId, siteId: ctx.siteId, fieldHandle: handle },
+      }).then(function (response) {
+        const data = response.data || {};
+        const editor = document.createElement('form');
+        editor.className = 'delta-field-editor';
+        editor.dataset.namespace = data.namespace;
+        // The conflict guard compares against the draft as it was when this editor
+        // opened, so a retry after a conflict gets a current timestamp.
+        editor.dataset.sourceUpdatedAt = data.sourceUpdatedAt || ctx.toolbar.dataset.sourceUpdatedAt || '';
+        editor.innerHTML = '<div class="delta-field-editor-input">' + data.html + '</div>'
+          + '<div class="delta-field-editor-actions">'
+          + '<button type="button" class="btn submit small" data-editor-save></button>'
+          + '<button type="button" class="btn small" data-editor-cancel></button>'
+          + '</div>';
+        editor.querySelector('[data-editor-save]').textContent = Craft.t('craft-delta', Craft.Delta._keys.fieldEditSave);
+        editor.querySelector('[data-editor-cancel]').textContent = Craft.t('craft-delta', Craft.Delta._keys.fieldEditCancel);
+        editor.querySelector('[data-editor-save]').addEventListener('click', function () { self.save(fieldEl, editor); });
+        editor.querySelector('[data-editor-cancel]').addEventListener('click', function () { editor.remove(); });
+        editor.addEventListener('submit', function (e) { e.preventDefault(); self.save(fieldEl, editor); });
+
+        const body = fieldEl.querySelector('.delta-field-body');
+        body.insertBefore(editor, body.firstChild);
+        if (data.headHtml) Craft.appendHeadHtml(data.headHtml);
+        if (data.bodyHtml) Craft.appendBodyHtml(data.bodyHtml);
+        Craft.initUiElements($(editor));
+        // Some inputs fill in defaults when they initialise (an empty Table gets a
+        // row), so take the baseline once they have settled.
+        window.setTimeout(function () { editor._baseline = self.serialize(editor); }, 600);
+      }).catch(function (err) {
+        self.showError(err);
+      });
+    },
+
+    serialize: function (editor) {
+      return new URLSearchParams(new FormData(editor)).toString();
+    },
+
+    save: function (fieldEl, editor) {
+      const self = this;
+      const ctx = this.context();
+      if (!ctx) return;
+      const handle = fieldEl.dataset.fieldHandle;
+      const saveBtn = editor.querySelector('[data-editor-save]');
+      saveBtn.disabled = true;
+      const data = new FormData(editor);
+      data.append('reviewId', ctx.reviewId);
+      data.append('siteId', ctx.siteId);
+      data.append('fieldHandle', handle);
+      const sentStamp = editor.dataset.sourceUpdatedAt || '';
+      data.append('sourceUpdatedAt', sentStamp);
+      // Unchanged: saving would only store the defaults an empty input fills in, so
+      // ask for a refresh of the diff instead (nested elements save on their own).
+      if (editor._baseline !== undefined && editor._baseline === this.serialize(editor)) {
+        data.append('refresh', '1');
+      }
+
+      Craft.sendActionRequest('POST', 'craft-delta/workflow/edit-field', { data: data })
+        .then(function (response) {
+          const d = response.data || {};
+          // Move only the timestamps that were in step with the draft before this
+          // save. A page that missed an outside change keeps its old timestamp, so
+          // Apply still refuses it.
+          const newStamp = d.sourceUpdatedAt || '';
+          if (ctx.toolbar.dataset.sourceUpdatedAt === sentStamp) ctx.toolbar.dataset.sourceUpdatedAt = newStamp;
+          document.querySelectorAll('.delta-field-editor').forEach(function (other) {
+            if (other.dataset.sourceUpdatedAt === sentStamp) other.dataset.sourceUpdatedAt = newStamp;
+          });
+          self.updateSiteAtoms(ctx.toolbar, d.atoms || []);
+          self.replaceField(fieldEl, d.fieldHtml, true);
+          const stats = document.querySelector('[data-stats]');
+          if (stats && d.statsHtml) stats.outerHTML = d.statsHtml;
+          const preview = document.querySelector('.delta-review-preview-frame');
+          if (preview) preview.src = preview.src;
+        }).catch(function (err) {
+          saveBtn.disabled = false;
+          const d = self.errorData(err);
+          if (d.errorCode === 'conflict' && d.fieldHtml) {
+            self.replaceField(fieldEl, d.fieldHtml, false);
+          }
+          self.showError(err);
+        });
+    },
+
+    replaceField: function (fieldEl, html, clearDecision) {
+      const atomId = fieldEl.dataset.atomId;
+      const tpl = document.createElement('template');
+      tpl.innerHTML = html.trim();
+      const fresh = tpl.content.firstElementChild;
+      if (!fresh) return;
+      fieldEl.replaceWith(fresh);
+      Craft.Delta.bindFieldToggles(fresh);
+
+      const rm = Craft.Delta.reviewMode;
+      if (clearDecision && atomId && rm.state[atomId] !== undefined) {
+        delete rm.state[atomId];
+        rm.scheduleSave();
+      }
+      if (rm.active) {
+        rm.showAllAtomActions();
+        rm.refreshUiFromState();
+      }
+      const comments = Craft.Delta.reviewComments;
+      if (comments && comments.$root && comments.$root.length && typeof comments.render === 'function') {
+        comments.render();
+      }
+    },
+
+    updateSiteAtoms: function (toolbar, atoms) {
+      if (!toolbar.dataset.reviewSites) return;
+      try {
+        const sites = JSON.parse(toolbar.dataset.reviewSites);
+        sites.forEach(function (s) { if (s.current) s.atoms = atoms; });
+        toolbar.dataset.reviewSites = JSON.stringify(sites);
+      } catch (e) {}
+    },
+
+    errorData: function (err) {
+      return (err && err.response && err.response.data) || {};
+    },
+
+    showError: function (err) {
+      Craft.cp.displayError(this.errorData(err).error || Craft.t('craft-delta', Craft.Delta._keys.fieldEditFailed));
+    },
+
+    context: function () {
+      const idCarrier = document.querySelector('#delta-review-root [data-review-id]');
+      const toolbar = document.querySelector('[data-review-toolbar]');
+      if (!idCarrier || !toolbar) return null;
+      return { reviewId: idCarrier.dataset.reviewId, siteId: toolbar.dataset.siteId, toolbar: toolbar };
+    },
+  };
+
+  document.addEventListener('click', function (e) {
+    const btn = e.target.closest('[data-action="edit"]');
+    if (!btn) return;
+    const fieldEl = btn.closest('.delta-field');
+    if (fieldEl) Craft.Delta.fieldEditor.open(fieldEl);
+  });
+
   // Atom IDs contain colons, invalid in CSS selectors unless escaped; CSS.escape may be missing in older browsers.
   function cssEscape(s) {
     return (window.CSS && window.CSS.escape) ? window.CSS.escape(s) : s.replace(/[^a-zA-Z0-9_-]/g, '\\$&');

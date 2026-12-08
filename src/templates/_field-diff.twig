@@ -5,6 +5,7 @@
     or (diff.fieldType == 'benf\\neo\\Field')
     or (diff.fieldType == 'craft\\fields\\ContentBlock')
     or (diff.fieldType == 'craft\\fields\\Addresses') %}
+{% set editable = (canEditFields ?? false) and diff.inlineEditable %}
 <div class="delta-field{{ not diff.hasChanges ? ' delta-field-unchanged' : '' }}"
      data-field-handle="{{ diff.fieldHandle }}"
      {% if diff.hasChanges and not isBlockField %}data-atom-id="field:{{ diff.fieldHandle }}"{% endif %}>
@@ -16,6 +17,9 @@
             {% include 'craft-delta/_chevron' with { class: 'delta-field-chevron' } only %}
             <span class="delta-field-label">{{ diff.fieldLabel }}</span>
         </button>
+        {% if editable and reviewMode is defined and reviewMode %}
+            <button type="button" class="btn small delta-field-edit" data-action="edit">{{ deltaKeys.fieldEdit|t('craft-delta') }}</button>
+        {% endif %}
         {% if diff.hasChanges and not isBlockField and reviewMode is defined and reviewMode %}
             {% include 'craft-delta/_atom-actions' with { labelled: true } only %}
         {% endif %}

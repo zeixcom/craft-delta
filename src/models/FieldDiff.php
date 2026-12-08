@@ -40,4 +40,10 @@ class FieldDiff extends Model
             'stats' => $stats,
         ]);
     }
+
+    /** Whether the review page offers the inline editor: custom fields, the title and the slug. */
+    public function isInlineEditable(): bool
+    {
+        return $this->fieldType !== 'attribute' || in_array($this->fieldHandle, ['title', 'slug'], true);
+    }
 }

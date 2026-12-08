@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace zeixcom\craftdelta\controllers;
 
 use Craft;
+use craft\base\Element;
+use craft\base\FieldInterface;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\helpers\AdminTable;
 use craft\helpers\DateTimeHelper;
+use craft\helpers\Html;
 use craft\helpers\UrlHelper;
 use craft\web\Controller;
+use craft\web\View;
 use yii\base\InvalidArgumentException;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
@@ -21,6 +25,8 @@ use zeixcom\craftdelta\helpers\Limits;
 use zeixcom\craftdelta\helpers\PlainText;
 use zeixcom\craftdelta\helpers\UserName;
 use zeixcom\craftdelta\i18n\TranslationKeys;
+use zeixcom\craftdelta\models\DiffResult;
+use zeixcom\craftdelta\models\FieldDiff;
 use zeixcom\craftdelta\models\Review;
 use zeixcom\craftdelta\models\ReviewComment;
 use zeixcom\craftdelta\models\ReviewReviewer;
@@ -40,6 +46,8 @@ use zeixcom\craftdelta\services\MergeService;
  */
 class WorkflowController extends Controller
 {
+    private const EDIT_NAMESPACE = 'deltaEdit';
+
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -423,6 +431,7 @@ class WorkflowController extends Controller
                 ? $draft->getCpEditUrl()
                 : null,
             'previewUrl' => $previewUrl,
+            'canEditFields' => $draft instanceof Entry && $review->isActive() && !$review->isApproved() && $draft->canSave($user),
             'isReviewer' => $plugin->workflow->canReview($user, $review),
             'otherSiteChanges' => array_values($otherSiteMap),
             'reviewSites' => $reviewSites,
@@ -432,6 +441,153 @@ class WorkflowController extends Controller
             'canonicalUpdatedAt' => $canonical->dateUpdated?->format(\DateTimeInterface::ATOM),
             'sourceUpdatedAt' => $draft?->dateUpdated?->format(\DateTimeInterface::ATOM),
         ]);
+    }
+
+    /**
+     * The input HTML of one field of the review draft, for the inline editor
+     * on the review page. Only the site the page shows is editable.
+     */
+    public function actionEditFieldForm(): Response
+    {
+        [, , , $draft, $handle] = $this->resolveFieldEdit();
+        $field = $this->editableField($draft, $handle);
+        $view = Craft::$app->getView();
+
+        $html = $view->namespaceInputs(function() use ($field, $draft, $handle) {
+            if ($field === null) {
+                return Html::textInput($handle, (string)$draft->$handle, ['id' => $handle, 'class' => 'text fullwidth']);
+            }
+            return $field->getInputHtml($draft->getFieldValue($handle), $draft);
+        }, self::EDIT_NAMESPACE);
+
+        return $this->asJson([
+            'success' => true,
+            'html' => $html,
+            'headHtml' => $view->getHeadHtml(),
+            'bodyHtml' => $view->getBodyHtml(),
+            'namespace' => self::EDIT_NAMESPACE,
+            'sourceUpdatedAt' => $draft->dateUpdated?->format(\DateTimeInterface::ATOM),
+        ]);
+    }
+
+    /**
+     * Save one field value on the review draft through Craft, so validation,
+     * revisions, events and the approval reset run as for any draft save.
+     */
+    public function actionEditField(): Response
+    {
+        $this->requirePostRequest();
+        [$plugin, $review, $canonical, $draft, $handle] = $this->resolveFieldEdit();
+        $field = $this->editableField($draft, $handle);
+
+        $sourceUpdatedAt = Craft::$app->getRequest()->getBodyParam('sourceUpdatedAt');
+        $live = $draft->dateUpdated?->format(\DateTimeInterface::ATOM);
+        if (is_string($sourceUpdatedAt) && $sourceUpdatedAt !== '' && $live !== null && $live !== $sourceUpdatedAt) {
+            return $this->asJson([
+                'success' => false,
+                'errorCode' => 'conflict',
+                'error' => Craft::t('craft-delta', TranslationKeys::FIELD_EDIT_CONFLICT),
+                'fieldHtml' => $this->renderFieldDiff($plugin->diff->compare($canonical, $draft), $handle),
+            ])->setStatusCode(409);
+        }
+
+        $posted = Craft::$app->getRequest()->getBodyParam(self::EDIT_NAMESPACE);
+        $posted = is_array($posted) ? $posted : [];
+
+        // Nothing to store when the editor was left unchanged (`refresh`), or for a
+        // field with nested elements (Addresses, Matrix cards): those save through
+        // their own requests and post no value, like in Craft's own entry form.
+        // Either way the diff below is rendered again.
+        $refreshOnly = (bool)Craft::$app->getRequest()->getBodyParam('refresh');
+        if (!$refreshOnly && ($field === null || array_key_exists($handle, $posted))) {
+            if ($field === null) {
+                if (!is_string($posted[$handle] ?? null)) {
+                    return $this->failure(TranslationKeys::FIELD_EDIT_FAILED);
+                }
+                $draft->$handle = $posted[$handle];
+            } else {
+                $draft->setFieldParamNamespace(self::EDIT_NAMESPACE);
+                $draft->setFieldValueFromRequest($handle, $posted[$handle]);
+            }
+
+            // Drafts save in the essentials scenario, which accepts a blank title or
+            // required field. Publishing would then fail, so hold the edited value
+            // to the live rules now.
+            $attribute = $field === null ? $handle : 'field:' . $handle;
+            $draft->setScenario(Element::SCENARIO_LIVE);
+            $valid = $draft->validate([$attribute]);
+            $draft->setScenario(Element::SCENARIO_ESSENTIALS);
+            if (!$valid || !Craft::$app->getElements()->saveElement($draft, true, false)) {
+                return $this->asJson([
+                    'success' => false,
+                    'errorCode' => 'validation-failed',
+                    'error' => implode(' ', $draft->getErrors($attribute)) ?: Craft::t('craft-delta', TranslationKeys::FIELD_EDIT_FAILED),
+                ])->setStatusCode(422);
+            }
+        }
+
+        $result = $plugin->diff->compare($canonical, $draft);
+
+        return $this->asJson([
+            'success' => true,
+            'fieldHtml' => $this->renderFieldDiff($result, $handle),
+            'statsHtml' => Craft::$app->getView()->renderTemplate('craft-delta/_review-stats', ['stats' => $result->getStats()], View::TEMPLATE_MODE_CP),
+            'sourceUpdatedAt' => $draft->dateUpdated?->format(\DateTimeInterface::ATOM),
+            'atoms' => MergeService::collectAvailableAtoms($result),
+        ]);
+    }
+
+    /** @return array{0: Delta, 1: Review, 2: Entry, 3: Entry, 4: string} */
+    private function resolveFieldEdit(): array
+    {
+        $this->requireAcceptsJson();
+        $this->requireCpRequest();
+
+        $request = Craft::$app->getRequest();
+        [$plugin, $review, $user] = $this->loadAuthenticatedReview((int)$request->getRequiredParam('reviewId'));
+        $this->assertCanView($plugin, $review, $user);
+        $this->assertActiveReview($review);
+
+        $siteId = (int)$request->getRequiredParam('siteId');
+        $canonical = $plugin->revision->getCanonical($review->canonicalEntryId, $siteId);
+        $draft = $review->draftId !== null
+            ? $plugin->revision->getDraftByDraftId($review->draftId, $review->canonicalEntryId, $siteId)
+            : null;
+        if (!$canonical instanceof Entry || !$draft instanceof Entry) {
+            throw new NotFoundHttpException(Craft::t('craft-delta', TranslationKeys::ENTRY_NOT_FOUND));
+        }
+        if (!$draft->canSave($user)) {
+            throw new ForbiddenHttpException(Craft::t('craft-delta', TranslationKeys::NOT_AUTHORIZED));
+        }
+
+        return [$plugin, $review, $canonical, $draft, (string)$request->getRequiredParam('fieldHandle')];
+    }
+
+    /** The custom field for a handle, or null for the title and slug. */
+    private function editableField(Entry $draft, string $handle): ?FieldInterface
+    {
+        if (in_array($handle, ['title', 'slug'], true)) {
+            return null;
+        }
+        $field = $draft->getFieldLayout()?->getFieldByHandle($handle);
+        if ($field === null) {
+            throw new ForbiddenHttpException(Craft::t('craft-delta', TranslationKeys::FIELD_EDIT_UNSUPPORTED));
+        }
+        return $field;
+    }
+
+    private function renderFieldDiff(DiffResult $result, string $handle): string
+    {
+        $fieldDiff = array_find($result->fieldDiffs, fn(FieldDiff $fd) => $fd->fieldHandle === $handle);
+        if ($fieldDiff === null) {
+            return '';
+        }
+
+        return Craft::$app->getView()->renderTemplate('craft-delta/_field-diff', [
+            'diff' => $fieldDiff,
+            'reviewMode' => true,
+            'canEditFields' => true,
+        ], View::TEMPLATE_MODE_CP);
     }
 
     /**
